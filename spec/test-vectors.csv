@@ -1,0 +1,16 @@
+description,respiration_rate,oxygen_saturation,oxygen_saturation_scale,air_or_oxygen,systolic_blood_pressure,pulse_rate,consciousness,temperature,aggregate,trigger
+all normal,16,98,scale1,air,120,70,alert,37.0,0,none
+one mild change,16,98,scale1,air,120,95,alert,37.0,1,low
+aggregate 4 without red,21,98,scale1,oxygen,120,70,alert,37.0,4,low
+new confusion only,16,98,scale1,air,120,70,confusion,37.0,3,single_red
+responds to voice only,16,98,scale1,air,120,70,voice,37.0,3,single_red
+aggregate 4 with red,8,98,scale1,air,120,95,alert,37.0,4,single_red
+aggregate 5 with red,16,98,scale1,oxygen,120,70,pain,37.0,5,medium
+aggregate 5 without red,21,95,scale1,oxygen,120,70,alert,37.0,5,medium
+aggregate 6,21,95,scale1,oxygen,120,70,alert,38.5,6,medium
+aggregate 7,21,93,scale1,oxygen,120,70,alert,38.5,7,high
+scale 1 at 90 on oxygen,16,90,scale1,oxygen,120,70,alert,37.0,5,medium
+scale 2 at 90 on oxygen,16,90,scale2,oxygen,120,70,alert,37.0,2,low
+scale 2 at 98 on oxygen,16,98,scale2,oxygen,120,70,alert,37.0,5,medium
+scale 2 at 98 on air,16,98,scale2,air,120,70,alert,37.0,0,none
+maximum,30,80,scale1,oxygen,80,140,unresponsive,34.0,20,high
