@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>United Kingdom National Early Warning Score (NEWS2): specification, Rust crate, and CLI</title>
+<meta name="description" content="An open, tested implementation of the United Kingdom National Early Warning Score (NEWS2): a language-neutral specification with test vectors, a no_std Rust crate, and the news2 command-line program.">
+<meta name="color-scheme" content="light dark">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site">
+  <div class="wrap">
+    <p class="status">Unofficial · Work in progress · Not for production</p>
+    <h1>United Kingdom National Early Warning Score</h1>
+    <p class="lede">An open, tested implementation of NEWS2: score the vital signs recorded at a patient's bedside, and get the aggregate score, clinical risk, trigger, and minimum monitoring frequency.</p>
+    <nav aria-label="Sections">
+      <a href="#scoring">Scoring</a>
+      <a href="#triggers">Triggers</a>
+      <a href="#rust">Rust crate</a>
+      <a href="#cli">Command line</a>
+      <a href="#spec">Specification</a>
+      <a href="#safety">Safety</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="wrap">
+
+<aside class="notice" aria-label="Safety notice">
+  <strong>An aid to clinical assessment, not a substitute for competent clinical judgement.</strong>
+  This software is not a certified medical device. Any clinical concern should prompt urgent review, whatever the score. Anyone who deploys it is responsible for clinical safety and regulatory compliance.
+</aside>
+
+<section id="about">
+  <h2>What NEWS2 is</h2>
+  <p>The National Early Warning Score (NEWS) 2 is the Royal College of Physicians' standard for assessing acute-illness severity in the NHS. Seven routine measurements each score from 0 to 3, and their sum, the aggregate score from 0 to 20, sets the urgency of the clinical response. It helps to identify patients who are deteriorating, including those with sepsis.</p>
+  <p>This project has three parts:</p>
+  <ul class="parts">
+    <li><a href="#spec"><strong>Specification</strong></a>: the rules, from the RCP source, with language-neutral CSV test data that every implementation must pass.</li>
+    <li><a href="#rust"><strong>Rust crate</strong></a>: <code>no_std</code>, no unsafe code, no required dependencies, with every scoring band tested.</li>
+    <li><a href="#cli"><strong>Command line</strong></a>: the <code>news2</code> program, to score observations and to generate synthetic test data.</li>
+  </ul>
+</section>
+
+<section id="scoring">
+  <h2>Scoring</h2>
+  <p>From RCP Chart 1. Each measurement scores 0 to 3. Use only one oxygen saturation scale.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Scoring table">
+  <table class="chart">
+    <thead>
+      <tr><th scope="col">Parameter</th><th scope="col" class="s3">3</th><th scope="col" class="s2">2</th><th scope="col" class="s1">1</th><th scope="col" class="s0">0</th><th scope="col" class="s1">1</th><th scope="col" class="s2">2</th><th scope="col" class="s3">3</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Respiration rate (per minute)</th><td class="s3">≤8</td><td></td><td class="s1">9–11</td><td class="s0">12–20</td><td></td><td class="s2">21–24</td><td class="s3">≥25</td></tr>
+      <tr><th scope="row">SpO₂ Scale 1 (%)</th><td class="s3">≤91</td><td class="s2">92–93</td><td class="s1">94–95</td><td class="s0">≥96</td><td></td><td></td><td></td></tr>
+      <tr><th scope="row">SpO₂ Scale 2 (%)</th><td class="s3">≤83</td><td class="s2">84–85</td><td class="s1">86–87</td><td class="s0">88–92, or ≥93 on air</td><td class="s1">93–94 on oxygen</td><td class="s2">95–96 on oxygen</td><td class="s3">≥97 on oxygen</td></tr>
+      <tr><th scope="row">Air or oxygen</th><td></td><td class="s2">Oxygen</td><td></td><td class="s0">Air</td><td></td><td></td><td></td></tr>
+      <tr><th scope="row">Systolic blood pressure (mmHg)</th><td class="s3">≤90</td><td class="s2">91–100</td><td class="s1">101–110</td><td class="s0">111–219</td><td></td><td></td><td class="s3">≥220</td></tr>
+      <tr><th scope="row">Pulse (per minute)</th><td class="s3">≤40</td><td></td><td class="s1">41–50</td><td class="s0">51–90</td><td class="s1">91–110</td><td class="s2">111–130</td><td class="s3">≥131</td></tr>
+      <tr><th scope="row">Consciousness</th><td></td><td></td><td></td><td class="s0">Alert</td><td></td><td></td><td class="s3">New confusion, voice, pain, unresponsive</td></tr>
+      <tr><th scope="row">Temperature (°C)</th><td class="s3">≤35.0</td><td></td><td class="s1">35.1–36.0</td><td class="s0">36.1–38.0</td><td class="s1">38.1–39.0</td><td class="s2">≥39.1</td><td></td></tr>
+    </tbody>
+  </table>
+  </div>
+  <ul>
+    <li>Scale 1 is the default. Scale 2 is only for patients with a prescribed target of 88–92%, with hypercapnic respiratory failure confirmed by blood gas analysis, on the decision of a competent clinician.</li>
+    <li>Confusion scores 3 when new. If it is unclear whether confusion is new, treat it as new. Chronic confusion does not score.</li>
+  </ul>
+</section>
+
+<section id="triggers">
+  <h2>Triggers</h2>
+  <p>From RCP Charts 2 and 4. When several triggers apply, the most urgent wins: an aggregate of 5 or more outranks a single-parameter 3.</p>
+  <div class="scroll" tabindex="0" role="region" aria-label="Triggers table">
+  <table>
+    <thead>
+      <tr><th scope="col">Trigger</th><th scope="col">Clinical risk</th><th scope="col">Minimum monitoring</th><th scope="col">Response</th></tr>
+    </thead>
+    <tbody>
+      <tr><th scope="row">Aggregate 0</th><td>Low</td><td>12 hourly</td><td>Continue routine monitoring</td></tr>
+      <tr><th scope="row">Aggregate 1–4</th><td>Low</td><td>4–6 hourly</td><td>Assessment by a registered nurse</td></tr>
+      <tr><th scope="row">3 in any single parameter</th><td>Low–medium</td><td>1 hourly</td><td>Urgent review by a ward-based doctor</td></tr>
+      <tr><th scope="row">Aggregate 5–6</th><td>Medium</td><td>1 hourly</td><td>Urgent review by a ward-based doctor or acute team nurse</td></tr>
+      <tr><th scope="row">Aggregate 7 or more</th><td>High</td><td>Continuous</td><td>Emergency assessment by a critical care team</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p>Trigger levels and responses should be reviewed and agreed locally.</p>
+
+  <h3>Who NEWS2 is for</h3>
+  <ul>
+    <li>Adults aged 16 or over. Do not use it for children under 16, or in pregnancy.</li>
+    <li>It may be unreliable in patients with spinal cord injury, especially tetraplegia or high-level paraplegia.</li>
+  </ul>
+</section>
+
+<section id="rust">
+  <h2>Rust crate</h2>
+  <p><a href="https://crates.io/crates/united-kingdom-national-early-warning-score"><code>united-kingdom-national-early-warning-score</code></a> on crates.io, with <a href="https://docs.rs/united-kingdom-national-early-warning-score">documentation on docs.rs</a>.</p>
+  <pre><code>cargo add united-kingdom-national-early-warning-score</code></pre>
+  <pre><code>use united_kingdom_national_early_warning_score::*;
+
+let observations = Observations {
+    respiration_rate: 22,
+    oxygen_saturation: OxygenSaturation::new(95)?,
+    oxygen_saturation_scale: OxygenSaturationScale::Scale1,
+    air_or_oxygen: AirOrOxygen::Oxygen,
+    systolic_blood_pressure: 105,
+    pulse_rate: 112,
+    consciousness: Consciousness::Alert,
+    temperature: Temperature::from_celsius(38.4)?,
+};
+
+let score = observations.score();
+assert_eq!(score.aggregate(), 9);
+assert_eq!(score.trigger(), Trigger::High);
+assert_eq!(score.trigger().clinical_risk(), ClinicalRisk::High);
+assert_eq!(score.trigger().monitoring_frequency(), MonitoringFrequency::Continuous);</code></pre>
+  <ul>
+    <li>Every field is required: a missing measurement is never scored as normal.</li>
+    <li>The oxygen saturation scale has no default, so the choice is always explicit.</li>
+    <li>Temperature rounds to the nearest 0.1 °C. Values outside 10–50 °C are refused, which catches Fahrenheit readings.</li>
+    <li>Optional features: <code>serde</code>, for serialization, and <code>cli</code>, for the command-line program.</li>
+  </ul>
+</section>
+
+<section id="cli">
+  <h2>Command line</h2>
+  <p>The <code>news2</code> program is built with the crate's <code>cli</code> feature.</p>
+  <pre><code>cargo install united-kingdom-national-early-warning-score --features cli
+news2 --help</code></pre>
+
+  <h3>Score one set of observations</h3>
+  <pre><code>news2 score --respiration-rate 22 --oxygen-saturation 95 \
+  --oxygen-saturation-scale scale1 --air-or-oxygen oxygen \
+  --systolic-blood-pressure 105 --pulse-rate 112 \
+  --consciousness alert --temperature 38.4</code></pre>
+  <pre class="output" aria-label="Output"><samp>Respiration rate        2
+Oxygen saturation       1
+Air or oxygen           2
+Systolic blood pressure 1
+Pulse rate              2
+Consciousness           0
+Temperature             1
+Aggregate               9
+Trigger                 high
+Clinical risk           high
+Minimum monitoring      continuous
+Response                Emergency assessment by a critical care team, usually leading to transfer to a higher-dependency care area.</samp></pre>
+  <p>Add <code>--format json</code> for one JSON object. A measurement that cannot be scored, such as <code>--temperature 98.6</code>, is refused with exit status 1.</p>
+
+  <h3>Generate synthetic test data</h3>
+  <p><code>news2 generate</code> writes random observations with their scores, for testing software that uses NEWS2. The CSV has the columns of the specification's test vectors.</p>
+  <pre><code>news2 generate --count 3 --seed 1</code></pre>
+  <pre class="output" aria-label="Output"><samp>description,respiration_rate,oxygen_saturation,oxygen_saturation_scale,air_or_oxygen,systolic_blood_pressure,pulse_rate,consciousness,temperature,aggregate,trigger
+synthetic 1,31,86,scale1,oxygen,159,82,alert,37.2,8,high
+synthetic 2,20,99,scale1,oxygen,81,70,alert,36.1,5,medium
+synthetic 3,30,100,scale1,oxygen,158,72,confusion,39.8,10,high</samp></pre>
+  <pre><code># A repeatable thousand sets, for a test suite.
+news2 generate --count 1000 --seed 42 &gt; synthetic.csv
+
+# JSON Lines: one object per set.
+news2 generate --count 5 --seed 42 --format json
+
+# Only the sets that trigger an emergency response. Column 11 is the trigger.
+news2 generate --count 1000 --seed 42 | awk -F, '$11 == "high"'</code></pre>
+  <ul>
+    <li>Each measurement is normal about half the time, and otherwise anywhere in a range that reaches every scoring band, so the output covers every score of every parameter, and every trigger.</li>
+    <li>The same <code>--seed</code> gives the same output in every release. Without one, a seed is chosen and printed to standard error.</li>
+    <li>Generated observations are synthetic, not patient data. Each measurement is drawn on its own, so a set is not physiologically consistent.</li>
+  </ul>
+</section>
+
+<section id="spec">
+  <h2>Specification</h2>
+  <p>The <a href="https://github.com/publicprojects-io/united-kingdom-national-early-warning-score/blob/main/spec/index.md">specification</a> is the source of truth for every implementation. It holds the rules from the RCP source, and two language-neutral CSV files of synthetic test data:</p>
+  <ul>
+    <li><a href="https://github.com/publicprojects-io/united-kingdom-national-early-warning-score/blob/main/spec/bands.csv"><code>bands.csv</code></a>: each scoring band, with inclusive limits.</li>
+    <li><a href="https://github.com/publicprojects-io/united-kingdom-national-early-warning-score/blob/main/spec/test-vectors.csv"><code>test-vectors.csv</code></a>: complete sets of observations, with expected scores and trigger.</li>
+  </ul>
+  <h3>Implementation decisions</h3>
+  <p>These are this project's decisions, not RCP rules.</p>
+  <ul>
+    <li>Temperature is held in tenths of a degree Celsius, because the chart's bands step by 0.1. Finer readings round to the nearest tenth before scoring.</li>
+    <li>Temperatures outside 10.0–50.0 °C are rejected. This catches Fahrenheit readings, which would otherwise score as fever.</li>
+    <li>SpO₂ above 100% is rejected.</li>
+    <li>All parameters are required. A missing measurement is never scored as 0.</li>
+  </ul>
+  <p>To add an implementation in another language, create a sibling directory in the repository, and test it with the CSV files in <code>spec/</code>.</p>
+</section>
+
+<section id="safety">
+  <h2>Safety</h2>
+  <p>This software is an aid to clinical assessment, not a substitute for competent clinical judgement. It is not a certified medical device. Any concern about a patient should prompt urgent clinical review, whatever the score. Anyone who deploys it is responsible for clinical safety and regulatory compliance.</p>
+  <p>Respiration rate, pulse rate, and systolic blood pressure are not checked for plausibility. Validate them before scoring.</p>
+</section>
+
+<section id="acknowledgement">
+  <h2>Acknowledgement</h2>
+  <p>NEWS2 is copyright Royal College of Physicians: <a href="https://www.rcp.ac.uk/media/a4ibkkbf/news2-final-report_0_0.pdf"><cite>National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS. Updated report of a working party.</cite></a> London: RCP, 2017. This project is independent, and is not endorsed by the Royal College of Physicians or the NHS.</p>
+</section>
+
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <p>Source: <a href="https://github.com/publicprojects-io/united-kingdom-national-early-warning-score">GitHub</a> · <a href="https://gitlab.com/publicprojects-io/united-kingdom-national-early-warning-score">GitLab</a> · <a href="https://codefloe.com/publicprojects/united-kingdom-national-early-warning-score">Codefloe</a> · <a href="https://crates.io/crates/united-kingdom-national-early-warning-score">crates.io</a> · <a href="https://docs.rs/united-kingdom-national-early-warning-score">docs.rs</a></p>
+    <p>License: MIT, Apache-2.0, GPL-2.0, GPL-3.0, or BSD-3-Clause, at your option.</p>
+  </div>
+</footer>
+</body>
+</html>

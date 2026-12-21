@@ -2,9 +2,12 @@
 
 Monorepo for the United Kingdom National Early Warning Score (NEWS2): a system for scoring the physiological measurements routinely recorded at a patient's bedside, to help identify acutely ill patients, including those with sepsis.
 
+Website: <https://publicprojects.io/united-kingdom-national-early-warning-score/>
+
 | Path | Purpose |
 |---|---|
 | [`spec/`](spec/index.md) | Specification, scoring bands, and language-neutral test vectors |
+| [`website/`](website/index.html) | Project website, deployed to GitHub Pages by `.github/workflows/website.yml` |
 | [`united-kingdom-national-early-warning-score-rust-crate/`](united-kingdom-national-early-warning-score-rust-crate/README.md) | Rust library crate [`united-kingdom-national-early-warning-score`](https://crates.io/crates/united-kingdom-national-early-warning-score), with the optional `news2` command-line program (`cli` feature) |
 
 ## Develop

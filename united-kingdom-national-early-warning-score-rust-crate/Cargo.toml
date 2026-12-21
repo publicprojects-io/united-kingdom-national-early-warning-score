@@ -3,6 +3,7 @@ name = "united-kingdom-national-early-warning-score"
 version = "0.1.2"
 description = "United Kingdom National Early Warning Score (NEWS2) calculator: score vital signs, and get the clinical risk, trigger, and monitoring frequency."
 readme = "README.md"
+homepage = "https://publicprojects.io/united-kingdom-national-early-warning-score/"
 documentation = "https://docs.rs/united-kingdom-national-early-warning-score"
 keywords = ["news2", "nhs", "healthcare", "sepsis", "medicine"]
 categories = ["science", "no-std"]

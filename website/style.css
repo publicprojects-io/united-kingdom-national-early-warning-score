@@ -1,0 +1,110 @@
+/* United Kingdom National Early Warning Score website. No external resources. */
+
+:root {
+  --bg: #ffffff;
+  --fg: #1b1f24;
+  --muted: #57606a;
+  --rule: #d0d7de;
+  --panel: #f6f8fa;
+  --link: #0b5cad;
+  --accent: #005eb8;
+  --notice-bg: #fff8e5;
+  --notice-rule: #d4a72c;
+  /* Score colours. Every cell also shows its value, so colour is never the only signal. */
+  --s3: #f6c9c4;
+  --s2: #fbd9b0;
+  --s1: #fdf0b0;
+  --s0: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1419;
+    --fg: #e6edf3;
+    --muted: #9da7b3;
+    --rule: #30363d;
+    --panel: #161b22;
+    --link: #79b8ff;
+    --accent: #4c9be8;
+    --notice-bg: #2b2410;
+    --notice-rule: #9e7a1b;
+    --s3: #5c2420;
+    --s2: #5a3a14;
+    --s1: #4d4514;
+    --s0: #0f1419;
+  }
+}
+
+* { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 1.0625rem/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+.wrap { max-width: 60rem; margin: 0 auto; padding: 0 1.25rem; }
+
+a { color: var(--link); }
+a:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.skip { position: absolute; left: -999rem; }
+.skip:focus { left: 1rem; top: 1rem; background: var(--bg); padding: .5rem 1rem; z-index: 1; }
+
+header.site { border-bottom: 1px solid var(--rule); background: var(--panel); padding: 2.5rem 0 1rem; }
+header.site h1 { margin: .25rem 0 .5rem; font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.2; }
+.status {
+  display: inline-block; margin: 0; padding: .15rem .6rem;
+  border: 1px solid var(--notice-rule); border-radius: 999px;
+  background: var(--notice-bg); font-size: .875rem; font-weight: 600;
+}
+.lede { margin: 0 0 1.25rem; color: var(--muted); font-size: 1.125rem; max-width: 46rem; }
+header nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+header nav a { font-weight: 600; text-decoration: none; }
+header nav a:hover { text-decoration: underline; }
+
+main { padding-bottom: 2rem; }
+section { margin-top: 2.5rem; }
+h2 { font-size: 1.5rem; margin: 0 0 .75rem; padding-bottom: .25rem; border-bottom: 1px solid var(--rule); }
+h3 { font-size: 1.15rem; margin: 1.75rem 0 .5rem; }
+
+.notice {
+  margin-top: 2rem; padding: 1rem 1.25rem;
+  border-left: 4px solid var(--notice-rule); background: var(--notice-bg); border-radius: 4px;
+}
+.notice strong { display: block; margin-bottom: .25rem; }
+
+.parts li { margin-bottom: .25rem; }
+
+.scroll { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .9375rem; }
+th, td { border: 1px solid var(--rule); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+thead th { background: var(--panel); }
+tbody th { font-weight: 600; }
+table.chart { min-width: 44rem; table-layout: fixed; }
+table.chart th:first-child { width: 22%; }
+table.chart td, table.chart thead th:not(:first-child) { text-align: center; }
+.s3 { background: var(--s3); }
+.s2 { background: var(--s2); }
+.s1 { background: var(--s1); }
+.s0 { background: var(--s0); }
+
+code, pre, samp { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .875em; }
+:not(pre) > code { background: var(--panel); padding: .1em .35em; border-radius: 4px; }
+pre {
+  background: var(--panel); border: 1px solid var(--rule); border-radius: 6px;
+  padding: .85rem 1rem; overflow-x: auto; line-height: 1.45;
+}
+pre.output { border-style: dashed; }
+
+footer.site { border-top: 1px solid var(--rule); background: var(--panel); color: var(--muted); padding: 1rem 0; font-size: .9375rem; }
+footer.site p { margin: .35rem 0; }
+
+@media print {
+  header nav, .skip { display: none; }
+  header.site, footer.site { background: none; }
+}
