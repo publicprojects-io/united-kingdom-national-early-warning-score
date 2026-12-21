@@ -5,7 +5,7 @@ Monorepo for the United Kingdom National Early Warning Score (NEWS2): a system f
 | Path | Purpose |
 |---|---|
 | [`spec/`](spec/index.md) | Specification, scoring bands, and language-neutral test vectors |
-| [`united-kingdom-national-early-warning-score-rust-crate/`](united-kingdom-national-early-warning-score-rust-crate/README.md) | Rust library crate [`united-kingdom-national-early-warning-score`](https://crates.io/crates/united-kingdom-national-early-warning-score) |
+| [`united-kingdom-national-early-warning-score-rust-crate/`](united-kingdom-national-early-warning-score-rust-crate/README.md) | Rust library crate [`united-kingdom-national-early-warning-score`](https://crates.io/crates/united-kingdom-national-early-warning-score), with the optional `news2` command-line program (`cli` feature) |
 
 ## Develop
 

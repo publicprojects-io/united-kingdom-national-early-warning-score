@@ -1,6 +1,6 @@
 [package]
 name = "united-kingdom-national-early-warning-score"
-version = "0.1.1"
+version = "0.1.2"
 description = "United Kingdom National Early Warning Score (NEWS2) calculator: score vital signs, and get the clinical risk, trigger, and monitoring frequency."
 readme = "README.md"
 documentation = "https://docs.rs/united-kingdom-national-early-warning-score"
@@ -17,9 +17,18 @@ rust-version.workspace = true
 default = []
 ## Serialize and deserialize with Serde.
 serde = ["dep:serde"]
+## The `news2` command-line program: score observations, and generate synthetic ones.
+cli = ["serde", "dep:clap", "dep:serde_json"]
 
 [dependencies]
 serde = { version = "1", default-features = false, features = ["derive"], optional = true }
+clap = { version = "4.6", features = ["derive"], optional = true }
+serde_json = { version = "1", optional = true }
+
+[[bin]]
+name = "news2"
+path = "src/bin/news2/main.rs"
+required-features = ["cli"]
 
 [dev-dependencies]
 serde_json = "1"
